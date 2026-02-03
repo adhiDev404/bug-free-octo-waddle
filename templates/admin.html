@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing - Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Admin Dashboard - Bill Logs</h1>
+            <nav>
+                <a href="/">Billing</a>
+                <a href="/admin">Admin / Logs</a>
+            </nav>
+        </header>
+
+        <div class="actions"
+            style="margin-bottom: 20px; text-align: left; justify-content: flex-start; flex-wrap: wrap;">
+            <h3>Export Bills</h3>
+            <button class="btn btn-primary" onclick="exportBills('today')" style="width: auto;">Export Today</button>
+            <button class="btn btn-primary" onclick="exportBills('last_6_months')" style="width: auto;">Export Last 6
+                Months</button>
+            <div style="display: inline-block; margin-left: 10px;">
+                <input type="date" id="export-start" style="padding: 8px;">
+                <span>to</span>
+                <input type="date" id="export-end" style="padding: 8px;">
+                <button class="btn btn-primary" onclick="exportBills('custom')" style="width: auto;">Export
+                    Range</button>
+            </div>
+        </div>
+
+        <div class="input-group" style="margin-bottom: 20px;">
+            <h3>Manage Menu</h3>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="new-item-name" placeholder="New Item Name" class="form-control"
+                    style="margin-bottom: 0;">
+                <input type="number" id="new-item-price" placeholder="Price" class="form-control"
+                    style="margin-bottom: 0; width: 100px;">
+                <button class="btn btn-success" onclick="addMenuItem()" style="width: auto;">Add Item</button>
+            </div>
+        </div>
+
+        <div class="bill-list">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bill ID</th>
+                        <th>Date</th>
+                        <th>Total Amount</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bills-list-body">
+                    <!-- Bills will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal for Bill Details -->
+    <div id="bill-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-bill-content">
+                <!-- Details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+
+</html>
