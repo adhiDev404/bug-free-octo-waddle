@@ -1,26 +1,36 @@
 # Restaurant Billing App
 
-A simple, efficient, and robust Restaurant Billing Application built with **Flask (Python)** for the backend and **HTML/CSS/JS** for the frontend. It features a complete billing interface, admin dashboard, Indian menu support, and CSV exports.
+A simple, efficient, and robust Restaurant Billing Application built with **Flask (Python)** for the backend and **HTML/CSS/JS** for the frontend. It features a complete billing interface, admin dashboard, South Indian menu support, image uploads, and CSV exports.
 
 ## Features
-- **Billing Interface**: User-friendly interface to add items, calculate totals, and generate bills.
-- **Indian Menu**: Pre-loaded with popular Indian food items and currency (₹).
-- **Auto-Complete**: Smart item search with auto-filling prices.
+- **Billing Interface**: User-friendly interface with food images, click to add items with quantity selection.
+- **South Indian Menu**: 50+ pre-loaded South Indian food items with categories (Dosa, Idli, Biryani, Kerala, etc.).
+- **Image Upload**: Upload food images or use Unsplash URLs.
+- **Category Filter**: Filter menu items by category on billing page.
 - **Print Receipts**: One-click save and print functionality for bills.
-- **Admin Dashboard**: View all past bills and detailed receipts.
-- **Menu Management**: Add new items to the menu directly from the admin panel.
+- **Admin Dashboard**: View all past bills and export reports (login required).
+- **Super Admin Dashboard**: Full analytics with sales charts, popular items, and menu management.
+- **Menu Management**: Add, edit, delete menu items with images and categories.
 - **Data Export**: Export bill logs to CSV (Today, Last 6 Months, or Custom Range).
+- **Authentication**: Separate login for Admin and Super Admin.
 - **Architecture**: Follows MVC (Model-View-Controller) pattern.
+
+## 🔐 Login Credentials
+
+| Role | Username | Password | Access |
+|------|----------|----------|--------|
+| **Admin** | `admin` | `admin123` | Bill logs, Export reports |
+| **Super Admin** | `superadmin` | `super123` | Full dashboard, Analytics, Menu management |
 
 ## Prerequisites
 - Python 3.x installed on your system.
 
 ## Setup & Installation
 
-1.  **Clone the directory** (if you haven't already):
+1.  **Clone the repository**:
     ```bash
-    # Navigate to the project directory
-    cd /path/to/project
+    git clone https://github.com/adhiDev404/bug-free-octo-waddle.git
+    cd bug-free-octo-waddle
     ```
 
 2.  **Create a Virtual Environment** (Recommended):
@@ -48,20 +58,46 @@ A simple, efficient, and robust Restaurant Billing Application built with **Flas
 
 ## Usage Guide
 
-### Billing
-1.  **Select Item**: Start typing in the "Item Name" field (e.g., "Biryani") and select from the dropdown.
-2.  **Add Item**: The price fills automatically. Enter quantity and click "Add to Bill".
-3.  **Save & Print**: Once done, click "Save & Print Bill".
+### Billing (Public)
+1.  **Browse Menu**: Food items are displayed as cards with images.
+2.  **Filter**: Use search or category dropdown to filter items.
+3.  **Add Item**: Click on any item, select quantity, and add to bill.
+4.  **Adjust Quantity**: Use +/- buttons directly in the bill.
+5.  **Save & Print**: Click "Save & Print Bill" when done.
 
-### Admin & Reports
-1.  Click the **"Admin / Logs"** link in the navigation bar.
-2.  **View Bills**: See a list of all bills. Click "View Details" to see individual items.
-3.  **Manage Menu**: Add new items using the form at the top.
-4.  **Export**: Use the buttons to download CSV reports of your sales.
+### Admin Dashboard (`/admin/login`)
+1.  Login with: `admin` / `admin123`
+2.  **View Bills**: See all past bills with details.
+3.  **Export**: Download CSV reports by date range.
+
+### Super Admin Dashboard (`/superadmin/login`)
+1.  Login with: `superadmin` / `super123`
+2.  **Analytics**: View total sales, today's sales, monthly sales.
+3.  **Charts**: Sales trend (7 days) and category-wise breakdown.
+4.  **Popular Items**: See top 10 most ordered items.
+5.  **Menu Management**: Add/Edit/Delete menu items with images.
 
 ## Project Structure
-- `app.py`: Main Flask application (Controller).
-- `models.py`: Database models and logic (Model).
-- `templates/`: HTML files (View).
-- `static/`: CSS and JavaScript files.
-- `restaurant.db`: SQLite database (auto-created).
+```
+├── app.py                 # Main Flask application (Controller)
+├── models.py              # Database models and logic (Model)
+├── templates/
+│   ├── index.html         # Billing interface
+│   ├── admin.html         # Admin bill logs
+│   ├── login.html         # Login page
+│   ├── superadmin.html    # Menu management
+│   └── superadmin_dashboard.html  # Analytics dashboard
+├── static/
+│   ├── css/style.css      # Styles
+│   ├── js/script.js       # Frontend logic
+│   └── uploads/           # Uploaded images
+└── restaurant.db          # SQLite database (auto-created)
+```
+
+## Menu Categories
+- 🍳 **South Indian**: Dosa, Idli, Vada, Uttapam, Rice items
+- 🍗 **Biryani**: Chicken, Mutton, Veg, Egg
+- 🥥 **Kerala**: Appam, Puttu, Parotta
+- ☕ **Beverages**: Coffee, Tea, Lassi, Buttermilk
+- 🍮 **Desserts**: Gulab Jamun, Payasam, Kesari
+- 🥟 **Snacks**: Samosa, Bajji, Bonda
