@@ -1,4 +1,6 @@
 let billItems = [];
+let menuItems = [];
+let selectedItem = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     // Set current date
@@ -10,37 +12,150 @@ document.addEventListener('DOMContentLoaded', () => {
     // Load bills if on admin page
     if (window.location.pathname === '/admin') {
         loadBills();
-    } else {
-        loadMenu(); // Load menu for billing page
+    } else if (window.location.pathname === '/') {
+        loadMenuForBilling();
     }
 });
 
-let menuItems = [];
-
-function loadMenu() {
+// Load menu items with images for billing page
+function loadMenuForBilling() {
     fetch('/api/menu')
         .then(response => response.json())
         .then(data => {
             menuItems = data;
-            const datalist = document.getElementById('menu-list');
-            if (datalist) {
-                datalist.innerHTML = '';
-                data.forEach(item => {
-                    const option = document.createElement('option');
-                    option.value = item.name;
-                    datalist.appendChild(option);
-                });
-            }
+            renderMenuGrid(data);
         });
 }
 
-function autoFillPrice() {
-    const nameInput = document.getElementById('item-name');
-    const priceInput = document.getElementById('item-price');
-    const selectedItem = menuItems.find(item => item.name === nameInput.value);
+// Render menu items as cards with images
+function renderMenuGrid(items) {
+    const grid = document.getElementById('menu-items-grid');
+    if (!grid) return;
+    
+    grid.innerHTML = '';
+    
+    if (items.length === 0) {
+        grid.innerHTML = '<p class="no-items">No items found</p>';
+        return;
+    }
+    
+    items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'menu-item-card';
+        card.onclick = () => openQuantityModal(item);
+        card.innerHTML = `
+            <div class="menu-item-image">
+                <img src="${item.image_url || 'https://via.placeholder.com/150x100?text=No+Image'}" 
+                     alt="${item.name}"
+                     onerror="this.src='https://via.placeholder.com/150x100?text=No+Image'">
+                <span class="category-badge-small">${item.category || 'Main'}</span>
+            </div>
+            <div class="menu-item-info">
+                <h4>${item.name}</h4>
+                <p class="menu-item-price">₹${item.price.toFixed(2)}</p>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
 
-    if (selectedItem) {
-        priceInput.value = selectedItem.price;
+// Filter menu items by search and category
+function filterMenu() {
+    const search = document.getElementById('menu-search').value.toLowerCase();
+    const categorySelect = document.getElementById('category-filter');
+    const category = categorySelect ? categorySelect.value : '';
+    
+    let filtered = menuItems.filter(item => 
+        item.name.toLowerCase().includes(search)
+    );
+    
+    if (category) {
+        filtered = filtered.filter(item => item.category === category);
+    }
+    
+    renderMenuGrid(filtered);
+}
+
+// Open quantity modal
+function openQuantityModal(item) {
+    selectedItem = item;
+    document.getElementById('modal-item-image').src = item.image_url || 'https://via.placeholder.com/200x150?text=No+Image';
+    document.getElementById('modal-item-name').textContent = item.name;
+    document.getElementById('modal-item-price').textContent = item.price.toFixed(2);
+    document.getElementById('modal-quantity').value = 1;
+    updateModalSubtotal();
+    document.getElementById('quantity-modal').style.display = 'block';
+}
+
+// Close quantity modal
+function closeQuantityModal() {
+    document.getElementById('quantity-modal').style.display = 'none';
+    selectedItem = null;
+}
+
+// Change quantity in modal
+function changeModalQty(delta) {
+    const qtyInput = document.getElementById('modal-quantity');
+    let qty = parseInt(qtyInput.value) || 1;
+    qty = Math.max(1, qty + delta);
+    qtyInput.value = qty;
+    updateModalSubtotal();
+}
+
+// Update subtotal in modal
+function updateModalSubtotal() {
+    if (!selectedItem) return;
+    const qty = parseInt(document.getElementById('modal-quantity').value) || 1;
+    const subtotal = selectedItem.price * qty;
+    document.getElementById('modal-subtotal').textContent = subtotal.toFixed(2);
+}
+
+// Confirm add item from modal
+function confirmAddItem() {
+    if (!selectedItem) return;
+    
+    const qty = parseInt(document.getElementById('modal-quantity').value) || 1;
+    const amount = selectedItem.price * qty;
+    
+    // Check if item already exists in bill
+    const existingIndex = billItems.findIndex(item => item.name === selectedItem.name);
+    
+    if (existingIndex >= 0) {
+        // Update existing item quantity
+        billItems[existingIndex].quantity += qty;
+        billItems[existingIndex].amount = billItems[existingIndex].price * billItems[existingIndex].quantity;
+    } else {
+        // Add new item
+        billItems.push({
+            name: selectedItem.name,
+            price: selectedItem.price,
+            quantity: qty,
+            amount: amount
+        });
+    }
+    
+    renderBill();
+    closeQuantityModal();
+}
+
+// Clear entire bill
+function clearBill() {
+    if (billItems.length === 0) return;
+    if (confirm('Are you sure you want to clear the bill?')) {
+        billItems = [];
+        renderBill();
+    }
+}
+
+// Update quantity directly in bill
+function updateBillQty(index, delta) {
+    const newQty = billItems[index].quantity + delta;
+    if (newQty <= 0) {
+        removeItem(index);
+    } else {
+        billItems[index].quantity = newQty;
+        billItems[index].amount = billItems[index].price * newQty;
+        renderBill();
     }
 }
 
@@ -85,33 +200,6 @@ function exportBills(type) {
     window.location.href = url;
 }
 
-function addItem() {
-    const nameInput = document.getElementById('item-name');
-    const priceInput = document.getElementById('item-price');
-    const qtyInput = document.getElementById('item-quantity');
-
-    const name = nameInput.value.trim();
-    const price = parseFloat(priceInput.value);
-    const qty = parseInt(qtyInput.value);
-
-    if (!name || isNaN(price) || isNaN(qty) || price <= 0 || qty <= 0) {
-        alert("Please enter valid item details.");
-        return;
-    }
-
-    const amount = price * qty;
-    const item = { name, price, quantity: qty, amount };
-
-    billItems.push(item);
-    renderBill();
-
-    // Reset inputs
-    nameInput.value = '';
-    priceInput.value = '';
-    qtyInput.value = '1';
-    nameInput.focus();
-}
-
 function renderBill() {
     const tbody = document.getElementById('bill-items-body');
     tbody.innerHTML = '';
@@ -123,10 +211,14 @@ function renderBill() {
         tr.innerHTML = `
             <td>${item.name}</td>
             <td>₹${item.price.toFixed(2)}</td>
-            <td>${item.quantity}</td>
+            <td class="qty-cell">
+                <button class="qty-btn-small no-print" onclick="updateBillQty(${index}, -1)">−</button>
+                <span>${item.quantity}</span>
+                <button class="qty-btn-small no-print" onclick="updateBillQty(${index}, 1)">+</button>
+            </td>
             <td>₹${item.amount.toFixed(2)}</td>
             <td class="no-print">
-                <button class="btn btn-danger" onclick="removeItem(${index})">X</button>
+                <button class="btn btn-danger" onclick="removeItem(${index})">✕</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -229,8 +321,21 @@ function closeModal() {
 
 // Close modal when clicking outside
 window.onclick = function (event) {
-    const modal = document.getElementById('bill-modal');
-    if (event.target == modal) {
-        modal.style.display = "none";
+    const billModal = document.getElementById('bill-modal');
+    const quantityModal = document.getElementById('quantity-modal');
+    
+    if (event.target == billModal) {
+        billModal.style.display = "none";
+    }
+    if (quantityModal && event.target == quantityModal) {
+        quantityModal.style.display = "none";
     }
 }
+
+// Listen for quantity input changes in modal
+document.addEventListener('DOMContentLoaded', () => {
+    const modalQtyInput = document.getElementById('modal-quantity');
+    if (modalQtyInput) {
+        modalQtyInput.addEventListener('input', updateModalSubtotal);
+    }
+});

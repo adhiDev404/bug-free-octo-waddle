@@ -11,10 +11,17 @@
 <body>
     <div class="container">
         <header>
-            <h1>Admin Dashboard - Bill Logs</h1>
+            <div>
+                <h1>📊 Admin Dashboard - Bill Logs</h1>
+                <p class="welcome-text">Welcome, {{ session.username }}!</p>
+            </div>
             <nav>
                 <a href="/">Billing</a>
-                <a href="/admin">Admin / Logs</a>
+                <a href="{{ url_for('admin') }}" class="active">Admin / Logs</a>
+                {% if session.role == 'superadmin' %}
+                <a href="{{ url_for('superadmin_dashboard') }}">Super Admin</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
             </nav>
         </header>
 
@@ -30,17 +37,6 @@
                 <input type="date" id="export-end" style="padding: 8px;">
                 <button class="btn btn-primary" onclick="exportBills('custom')" style="width: auto;">Export
                     Range</button>
-            </div>
-        </div>
-
-        <div class="input-group" style="margin-bottom: 20px;">
-            <h3>Manage Menu</h3>
-            <div style="display: flex; gap: 10px;">
-                <input type="text" id="new-item-name" placeholder="New Item Name" class="form-control"
-                    style="margin-bottom: 0;">
-                <input type="number" id="new-item-price" placeholder="Price" class="form-control"
-                    style="margin-bottom: 0; width: 100px;">
-                <button class="btn btn-success" onclick="addMenuItem()" style="width: auto;">Add Item</button>
             </div>
         </div>
 

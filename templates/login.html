@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Super Admin' if login_type == 'superadmin' else 'Admin' }} Login - Tasty Bites</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                {% if login_type == 'superadmin' %}
+                <h1>🔐 Super Admin</h1>
+                <p>Access to Dashboard & Analytics</p>
+                {% else %}
+                <h1>👤 Admin Login</h1>
+                <p>Access to Bill Logs & Reports</p>
+                {% endif %}
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" class="login-form">
+                <div class="form-group">
+                    <label for="username">👤 Username</label>
+                    <input type="text" id="username" name="username" class="form-control" 
+                           placeholder="Enter username" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">🔒 Password</label>
+                    <input type="password" id="password" name="password" class="form-control" 
+                           placeholder="Enter password" required>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-lg btn-block">
+                    Login
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <a href="/">← Back to Billing</a>
+                {% if login_type == 'admin' %}
+                <a href="{{ url_for('superadmin_login') }}">Super Admin Login →</a>
+                {% else %}
+                <a href="{{ url_for('admin_login') }}">Admin Login →</a>
+                {% endif %}
+            </div>
+
+            <div class="demo-credentials">
+                <p><strong>Demo Credentials:</strong></p>
+                {% if login_type == 'superadmin' %}
+                <p>Username: <code>superadmin</code> | Password: <code>super123</code></p>
+                {% else %}
+                <p>Username: <code>admin</code> | Password: <code>admin123</code></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

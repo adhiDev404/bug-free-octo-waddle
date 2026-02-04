@@ -1,19 +1,191 @@
-from flask import Flask, render_template, request, jsonify, Response
+from flask import Flask, render_template, request, jsonify, Response, redirect, url_for, session, flash
 from datetime import datetime
+from functools import wraps
 import models
+import os
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
+app.secret_key = 'restaurant_secret_key_2026_tasty_bites'
+
+# Configure Upload Folder
+UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max
+
+# Create uploads folder if it doesn't exist
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Initialize Database
 models.init_db()
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# ============ Authentication Decorators ============
+
+def login_required(role=None):
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if 'user_id' not in session:
+                flash('Please login to access this page', 'error')
+                if role == 'superadmin':
+                    return redirect(url_for('superadmin_login'))
+                return redirect(url_for('admin_login'))
+            if role and session.get('role') != role:
+                flash('You do not have permission to access this page', 'error')
+                return redirect(url_for('home'))
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+# ============ Public Routes ============
 
 @app.route('/')
 def home():
     return render_template('index.html')
 
+# ============ Admin Routes ============
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = models.verify_user(username, password)
+        if user and user['role'] in ['admin', 'superadmin']:
+            session['user_id'] = user['id']
+            session['username'] = user['username']
+            session['role'] = user['role']
+            flash(f'Welcome, {username}!', 'success')
+            return redirect(url_for('admin'))
+        else:
+            flash('Invalid credentials or insufficient permissions', 'error')
+    
+    return render_template('login.html', login_type='admin')
+
 @app.route('/admin')
+@login_required(role=None)
 def admin():
+    if session.get('role') not in ['admin', 'superadmin']:
+        flash('Access denied', 'error')
+        return redirect(url_for('admin_login'))
     return render_template('admin.html')
+
+# ============ Super Admin Routes ============
+
+@app.route('/superadmin/login', methods=['GET', 'POST'])
+def superadmin_login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        user = models.verify_user(username, password, role='superadmin')
+        if user:
+            session['user_id'] = user['id']
+            session['username'] = user['username']
+            session['role'] = user['role']
+            flash(f'Welcome Super Admin, {username}!', 'success')
+            return redirect(url_for('superadmin_dashboard'))
+        else:
+            flash('Invalid credentials or not a super admin', 'error')
+    
+    return render_template('login.html', login_type='superadmin')
+
+@app.route('/superadmin')
+@login_required(role='superadmin')
+def superadmin_dashboard():
+    return render_template('superadmin_dashboard.html')
+
+@app.route('/superadmin/menu')
+@login_required(role='superadmin')
+def superadmin_menu():
+    return render_template('superadmin.html')
+
+# ============ Logout ============
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('You have been logged out', 'success')
+    return redirect(url_for('home'))
+
+# ============ Image Upload API ============
+
+@app.route('/api/upload', methods=['POST'])
+def upload_image():
+    if 'image' not in request.files:
+        return jsonify({"status": "error", "message": "No image file provided"}), 400
+    
+    file = request.files['image']
+    if file.filename == '':
+        return jsonify({"status": "error", "message": "No file selected"}), 400
+    
+    if file and allowed_file(file.filename):
+        filename = secure_filename(file.filename)
+        # Add timestamp to make filename unique
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_")
+        filename = timestamp + filename
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Return the URL path
+        image_url = url_for('static', filename=f'uploads/{filename}')
+        return jsonify({"status": "success", "image_url": image_url})
+    
+    return jsonify({"status": "error", "message": "Invalid file type"}), 400
+
+# ============ Analytics API ============
+
+@app.route('/api/analytics/stats', methods=['GET'])
+@login_required(role='superadmin')
+def get_analytics_stats():
+    try:
+        stats = models.get_dashboard_stats()
+        return jsonify(stats)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/popular-items', methods=['GET'])
+@login_required(role='superadmin')
+def get_popular_items():
+    try:
+        items = models.get_popular_items()
+        return jsonify(items)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/sales-by-date', methods=['GET'])
+@login_required(role='superadmin')
+def get_sales_by_date():
+    try:
+        days = request.args.get('days', 7, type=int)
+        sales = models.get_sales_by_date(days)
+        return jsonify(sales)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/recent-bills', methods=['GET'])
+@login_required(role='superadmin')
+def get_recent_bills():
+    try:
+        limit = request.args.get('limit', 10, type=int)
+        bills = models.get_recent_bills(limit)
+        return jsonify(bills)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/category-sales', methods=['GET'])
+@login_required(role='superadmin')
+def get_category_sales():
+    try:
+        categories = models.get_category_sales()
+        return jsonify(categories)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route('/api/save_bill', methods=['POST'])
 def save_bill():
@@ -57,16 +229,59 @@ def add_menu_item():
     data = request.json
     name = data.get('name')
     price = data.get('price')
+    image_url = data.get('image_url', '')
+    category = data.get('category', 'Main Course')
     
     if not name or not price:
         return jsonify({"status": "error", "message": "Missing name or price"}), 400
         
     try:
-        success = models.add_menu_item(name, float(price))
+        success = models.add_menu_item(name, float(price), image_url, category)
         if success:
             return jsonify({"status": "success", "message": "Item added successfully"})
         else:
             return jsonify({"status": "error", "message": "Item already exists"}), 409
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/menu/<int:item_id>', methods=['GET'])
+def get_menu_item(item_id):
+    try:
+        item = models.get_menu_item(item_id)
+        if item:
+            return jsonify(item)
+        return jsonify({"status": "error", "message": "Item not found"}), 404
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/menu/<int:item_id>', methods=['PUT'])
+def update_menu_item(item_id):
+    data = request.json
+    name = data.get('name')
+    price = data.get('price')
+    image_url = data.get('image_url', '')
+    category = data.get('category', 'Main Course')
+    
+    if not name or not price:
+        return jsonify({"status": "error", "message": "Missing name or price"}), 400
+        
+    try:
+        success = models.update_menu_item(item_id, name, float(price), image_url, category)
+        if success:
+            return jsonify({"status": "success", "message": "Item updated successfully"})
+        else:
+            return jsonify({"status": "error", "message": "Failed to update item"}), 500
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/menu/<int:item_id>', methods=['DELETE'])
+def delete_menu_item(item_id):
+    try:
+        success = models.delete_menu_item(item_id)
+        if success:
+            return jsonify({"status": "success", "message": "Item deleted successfully"})
+        else:
+            return jsonify({"status": "error", "message": "Failed to delete item"}), 500
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

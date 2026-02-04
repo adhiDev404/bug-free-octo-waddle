@@ -12,39 +12,43 @@
     <div class="container">
         <header>
             <div id="bill-header">
-                <h1>Tasty Bites Restaurant</h1>
+                <h1>🍽️ Tasty Bites Restaurant</h1>
                 <p>123 Food Street, Flavor Town</p>
                 <p>Date: <span id="current-date"></span></p>
             </div>
             <nav>
-                <a href="/">Billing</a>
-                <a href="/admin">Admin / Logs</a>
+                <a href="/" class="active">Billing</a>
+                <a href="{{ url_for('admin_login') }}">Admin Login</a>
+                <a href="{{ url_for('superadmin_login') }}">Super Admin</a>
             </nav>
         </header>
 
-        <div class="billing-section">
-            <div class="input-group no-print">
-                <h3>Add Item</h3>
-                <label for="item-name">Item Name</label>
-                <input type="text" id="item-name" class="form-control" placeholder="Select or type item..."
-                    list="menu-list" onchange="autoFillPrice()">
-                <datalist id="menu-list">
-                    <!-- Options populated by JS -->
-                </datalist>
-
-                <label for="item-price">Price</label>
-                <input type="number" id="item-price" class="form-control" placeholder="0.00" step="0.01">
-
-                <label for="item-quantity">Quantity</label>
-                <input type="number" id="item-quantity" class="form-control" value="1" min="1">
-
-                <button class="btn btn-primary" onclick="addItem()">Add to Bill</button>
+        <div class="billing-section-new">
+            <!-- Left: Menu Items Grid -->
+            <div class="menu-section no-print">
+                <h3>🍛 Select Items</h3>
+                <div class="menu-controls">
+                    <input type="text" id="menu-search" class="form-control" placeholder="🔍 Search menu items..." oninput="filterMenu()">
+                    <select id="category-filter" class="form-control" onchange="filterMenu()">
+                        <option value="">All Categories</option>
+                        <option value="South Indian">South Indian</option>
+                        <option value="Biryani">Biryani</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Desserts">Desserts</option>
+                        <option value="Snacks">Snacks</option>
+                    </select>
+                </div>
+                <div class="menu-items-grid" id="menu-items-grid">
+                    <!-- Menu items will be loaded here -->
+                </div>
             </div>
 
+            <!-- Right: Bill Preview -->
             <div class="bill-preview">
-                <h3>Current Bill</h3>
-                <thead>
-                    <table>
+                <h3>📝 Current Bill</h3>
+                <table>
+                    <thead>
                         <tr>
                             <th>Item</th>
                             <th>Price</th>
@@ -52,10 +56,10 @@
                             <th>Total</th>
                             <th class="no-print">Action</th>
                         </tr>
-                </thead>
-                <tbody id="bill-items-body">
-                    <!-- Items will be added here -->
-                </tbody>
+                    </thead>
+                    <tbody id="bill-items-body">
+                        <!-- Items will be added here -->
+                    </tbody>
                 </table>
 
                 <div class="total-section">
@@ -63,8 +67,28 @@
                 </div>
 
                 <div class="actions no-print">
-                    <button class="btn btn-success" onclick="saveAndPrint()">Save & Print Bill</button>
+                    <button class="btn btn-danger" onclick="clearBill()">Clear Bill</button>
+                    <button class="btn btn-success" onclick="saveAndPrint()">💾 Save & Print Bill</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quantity Modal -->
+    <div id="quantity-modal" class="modal">
+        <div class="modal-content quantity-modal-content">
+            <span class="close" onclick="closeQuantityModal()">&times;</span>
+            <div class="quantity-modal-body">
+                <img id="modal-item-image" src="" alt="Item Image" class="modal-item-image">
+                <h3 id="modal-item-name"></h3>
+                <p class="modal-item-price">₹<span id="modal-item-price"></span></p>
+                <div class="quantity-controls">
+                    <button class="qty-btn" onclick="changeModalQty(-1)">−</button>
+                    <input type="number" id="modal-quantity" value="1" min="1" class="qty-input">
+                    <button class="qty-btn" onclick="changeModalQty(1)">+</button>
+                </div>
+                <p class="modal-subtotal">Subtotal: ₹<span id="modal-subtotal">0.00</span></p>
+                <button class="btn btn-success btn-lg" onclick="confirmAddItem()">Add to Bill</button>
             </div>
         </div>
     </div>
