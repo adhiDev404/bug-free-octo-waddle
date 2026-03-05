@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - Tasty Bites</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="container dashboard-container">
+        <header>
+            <div>
+                <h1>📊 Super Admin Dashboard</h1>
+                <p class="welcome-text">Welcome, {{ session.username }}!</p>
+            </div>
+            <nav>
+                <a href="/">Billing</a>
+                <a href="/reservations">Reservations</a>
+                <a href="{{ url_for('admin_reservations') }}">Admin / Reservations</a>
+                <a href="{{ url_for('superadmin_dashboard') }}" class="active">Dashboard</a>
+                <a href="{{ url_for('superadmin_menu') }}">Menu Management</a>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </nav>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card stat-primary">
+                <div class="stat-icon">💰</div>
+                <div class="stat-content">
+                    <h3>Total Sales</h3>
+                    <p class="stat-value" id="total-sales">₹0</p>
+                </div>
+            </div>
+            <div class="stat-card stat-success">
+                <div class="stat-icon">📅</div>
+                <div class="stat-content">
+                    <h3>Today's Sales</h3>
+                    <p class="stat-value" id="today-sales">₹0</p>
+                </div>
+            </div>
+            <div class="stat-card stat-warning">
+                <div class="stat-icon">📆</div>
+                <div class="stat-content">
+                    <h3>This Month</h3>
+                    <p class="stat-value" id="month-sales">₹0</p>
+                </div>
+            </div>
+            <div class="stat-card stat-info">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-content">
+                    <h3>Total Bills</h3>
+                    <p class="stat-value" id="total-bills">0</p>
+                </div>
+            </div>
+            <div class="stat-card stat-secondary">
+                <div class="stat-icon">📝</div>
+                <div class="stat-content">
+                    <h3>Today's Bills</h3>
+                    <p class="stat-value" id="today-bills">0</p>
+                </div>
+            </div>
+            <div class="stat-card stat-dark">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <h3>Avg Bill Value</h3>
+                    <p class="stat-value" id="avg-bill">₹0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>📈 Sales Trend (Last 7 Days)</h3>
+                <canvas id="salesChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🥧 Sales by Category</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Tables Section -->
+        <div class="tables-grid">
+            <div class="table-card">
+                <h3>🏆 Popular Items</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Item Name</th>
+                            <th>Qty Sold</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody id="popular-items-body">
+                        <tr>
+                            <td colspan="4">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-card">
+                <h3>🕐 Recent Bills</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bill #</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-bills-body">
+                        <tr>
+                            <td colspan="3">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <h3>⚡ Quick Actions</h3>
+            <div class="action-buttons">
+                <a href="{{ url_for('superadmin_menu') }}" class="btn btn-primary">📋 Manage Menu</a>
+                <a href="{{ url_for('admin') }}" class="btn btn-success">📊 View All Bills</a>
+                <button class="btn btn-warning" onclick="refreshData()">🔄 Refresh Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let salesChart, categoryChart;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboardData();
+        });
+
+        function loadDashboardData() {
+            loadStats();
+            loadSalesChart();
+            loadCategoryChart();
+            loadPopularItems();
+            loadRecentBills();
+        }
+
+        function refreshData() {
+            loadDashboardData();
+        }
+
+        function loadStats() {
+            fetch('/api/analytics/stats')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('total-sales').textContent = '₹' + data.total_sales.toLocaleString('en-IN');
+                    document.getElementById('today-sales').textContent = '₹' + data.today_sales.toLocaleString('en-IN');
+                    document.getElementById('month-sales').textContent = '₹' + data.month_sales.toLocaleString('en-IN');
+                    document.getElementById('total-bills').textContent = data.total_bills;
+                    document.getElementById('today-bills').textContent = data.today_bills;
+                    document.getElementById('avg-bill').textContent = '₹' + data.avg_bill.toLocaleString('en-IN');
+                });
+        }
+
+        function loadSalesChart() {
+            fetch('/api/analytics/sales-by-date?days=7')
+                .then(res => res.json())
+                .then(data => {
+                    const labels = data.map(d => d.date.slice(5)); // MM-DD format
+                    const sales = data.map(d => d.sales);
+
+                    if (salesChart) salesChart.destroy();
+
+                    const ctx = document.getElementById('salesChart').getContext('2d');
+                    salesChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Sales (₹)',
+                                data: sales,
+                                borderColor: '#27ae60',
+                                backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: { beginAtZero: true }
+                            }
+                        }
+                    });
+                });
+        }
+
+        function loadCategoryChart() {
+            fetch('/api/analytics/category-sales')
+                .then(res => res.json())
+                .then(data => {
+                    const labels = data.map(d => d.category);
+                    const totals = data.map(d => d.total);
+
+                    if (categoryChart) categoryChart.destroy();
+
+                    const ctx = document.getElementById('categoryChart').getContext('2d');
+                    categoryChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: totals,
+                                backgroundColor: [
+                                    '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                                    '#9b59b6', '#1abc9c', '#34495e', '#e67e22'
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { position: 'right' }
+                            }
+                        }
+                    });
+                });
+        }
+
+        function loadPopularItems() {
+            fetch('/api/analytics/popular-items')
+                .then(res => res.json())
+                .then(items => {
+                    const tbody = document.getElementById('popular-items-body');
+                    if (items.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4">No data available</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = items.map((item, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${item.name}</td>
+                            <td>${item.quantity}</td>
+                            <td>₹${item.amount.toLocaleString('en-IN')}</td>
+                        </tr>
+                    `).join('');
+                });
+        }
+
+        function loadRecentBills() {
+            fetch('/api/analytics/recent-bills?limit=10')
+                .then(res => res.json())
+                .then(bills => {
+                    const tbody = document.getElementById('recent-bills-body');
+                    if (bills.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3">No bills yet</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = bills.map(bill => `
+                        <tr>
+                            <td>#${bill.id}</td>
+                            <td>${bill.date}</td>
+                            <td>₹${bill.total_amount.toLocaleString('en-IN')}</td>
+                        </tr>
+                    `).join('');
+                });
+        }
+    </script>
+</body>
+
+</html>

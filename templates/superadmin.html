@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Management - Super Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Menu Management</h1>
+            <nav>
+                <a href="/">Billing</a>
+                <a href="/reservations">Reservations</a>
+                <a href="{{ url_for('admin_reservations') }}">Admin / Reservations</a>
+                <a href="{{ url_for('superadmin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('superadmin_menu') }}" class="active">Menu Management</a>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </nav>
+        </header>
+
+        <!-- Add New Menu Item Section -->
+        <div class="admin-section">
+            <h2>➕ Add New Menu Item</h2>
+            <div class="add-item-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new-item-name">Item Name</label>
+                        <input type="text" id="new-item-name" class="form-control" placeholder="Enter item name">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-item-price">Price (₹)</label>
+                        <input type="number" id="new-item-price" class="form-control" placeholder="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-item-category">Category</label>
+                        <select id="new-item-category" class="form-control">
+                            <option value="South Indian">South Indian</option>
+                            <option value="Biryani">Biryani</option>
+                            <option value="Kerala">Kerala</option>
+                            <option value="Beverages">Beverages</option>
+                            <option value="Desserts">Desserts</option>
+                            <option value="Snacks">Snacks</option>
+                            <option value="Main Course">Main Course</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Image Upload Section -->
+                <div class="image-upload-section">
+                    <h4>📷 Item Image</h4>
+                    <div class="upload-tabs">
+                        <button class="tab-btn active" onclick="switchTab('upload')">Upload Image</button>
+                        <button class="tab-btn" onclick="switchTab('url')">Image URL</button>
+                    </div>
+
+                    <div id="upload-tab" class="tab-content active">
+                        <div class="upload-area" id="upload-area">
+                            <input type="file" id="image-upload" accept="image/*" hidden>
+                            <div class="upload-placeholder" onclick="document.getElementById('image-upload').click()">
+                                <span class="upload-icon">📁</span>
+                                <p>Click to upload or drag & drop</p>
+                                <small>PNG, JPG, GIF up to 16MB</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="url-tab" class="tab-content">
+                        <input type="text" id="new-item-image" class="form-control"
+                            placeholder="https://images.unsplash.com/photo-...">
+                        <small class="help-text">💡 Tip: Go to <a href="https://unsplash.com"
+                                target="_blank">Unsplash</a>, find a food image, right-click and copy image URL</small>
+                    </div>
+                </div>
+
+                <div class="image-preview-container">
+                    <label>Preview:</label>
+                    <img id="new-item-preview" class="image-preview" src="" alt="Image Preview" style="display: none;">
+                    <div id="no-preview" class="no-preview">No image selected</div>
+                </div>
+
+                <button class="btn btn-success" onclick="addNewMenuItem()">➕ Add Menu Item</button>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <label for="category-filter">Filter by Category:</label>
+            <select id="category-filter" class="form-control" onchange="filterByCategory()"
+                style="width: 200px; display: inline-block;">
+                <option value="">All Categories</option>
+                <option value="South Indian">South Indian</option>
+                <option value="Biryani">Biryani</option>
+                <option value="Kerala">Kerala</option>
+                <option value="Beverages">Beverages</option>
+                <option value="Desserts">Desserts</option>
+                <option value="Snacks">Snacks</option>
+                <option value="Main Course">Main Course</option>
+            </select>
+            <span id="item-count" style="margin-left: 20px;">0 items</span>
+        </div>
+
+        <!-- Current Menu Items -->
+        <div class="admin-section">
+            <h2>📋 Current Menu Items</h2>
+            <div class="menu-grid" id="menu-items-grid">
+                <!-- Menu items will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>✏️ Edit Menu Item</h2>
+            <input type="hidden" id="edit-item-id">
+            <div class="form-group">
+                <label for="edit-item-name">Item Name</label>
+                <input type="text" id="edit-item-name" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="edit-item-price">Price (₹)</label>
+                <input type="number" id="edit-item-price" class="form-control" step="0.01">
+            </div>
+            <div class="form-group">
+                <label for="edit-item-category">Category</label>
+                <select id="edit-item-category" class="form-control">
+                    <option value="South Indian">South Indian</option>
+                    <option value="Biryani">Biryani</option>
+                    <option value="Kerala">Kerala</option>
+                    <option value="Beverages">Beverages</option>
+                    <option value="Desserts">Desserts</option>
+                    <option value="Snacks">Snacks</option>
+                    <option value="Main Course">Main Course</option>
+                </select>
+            </div>
+
+            <!-- Image Upload for Edit -->
+            <div class="image-upload-section">
+                <h4>📷 Update Image</h4>
+                <div class="upload-tabs">
+                    <button class="tab-btn active" onclick="switchEditTab('upload')">Upload New</button>
+                    <button class="tab-btn" onclick="switchEditTab('url')">Image URL</button>
+                </div>
+
+                <div id="edit-upload-tab" class="tab-content active">
+                    <div class="upload-area" id="edit-upload-area">
+                        <input type="file" id="edit-image-upload" accept="image/*" hidden>
+                        <div class="upload-placeholder" onclick="document.getElementById('edit-image-upload').click()">
+                            <span class="upload-icon">📁</span>
+                            <p>Click to upload new image</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="edit-url-tab" class="tab-content">
+                    <input type="text" id="edit-item-image" class="form-control" onchange="previewEditImage()">
+                </div>
+            </div>
+
+            <div class="image-preview-container">
+                <label>Current Image:</label>
+                <img id="edit-item-preview" class="image-preview" src="" alt="Image Preview">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-success" onclick="saveMenuItem()">💾 Save Changes</button>
+                <button class="btn btn-danger" onclick="deleteMenuItem()">🗑️ Delete Item</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        let allMenuItems = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMenuItems();
+            setupImageUpload();
+        });
+
+        function setupImageUpload() {
+            // New item image upload
+            const uploadInput = document.getElementById('image-upload');
+            const uploadArea = document.getElementById('upload-area');
+
+            uploadInput.addEventListener('change', (e) => handleImageUpload(e, 'new'));
+
+            // Drag and drop
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            });
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('drag-over');
+            });
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                const file = e.dataTransfer.files[0];
+                if (file) uploadImage(file, 'new');
+            });
+
+            // Edit image upload
+            document.getElementById('edit-image-upload').addEventListener('change', (e) => handleImageUpload(e, 'edit'));
+
+            // URL input preview for new item
+            document.getElementById('new-item-image').addEventListener('input', function () {
+                const preview = document.getElementById('new-item-preview');
+                const noPreview = document.getElementById('no-preview');
+                if (this.value) {
+                    preview.src = this.value;
+                    preview.style.display = 'block';
+                    noPreview.style.display = 'none';
+                } else {
+                    preview.style.display = 'none';
+                    noPreview.style.display = 'block';
+                }
+            });
+        }
+
+        function handleImageUpload(event, type) {
+            const file = event.target.files[0];
+            if (file) uploadImage(file, type);
+        }
+
+        function uploadImage(file, type) {
+            const formData = new FormData();
+            formData.append('image', file);
+
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        if (type === 'new') {
+                            document.getElementById('new-item-image').value = data.image_url;
+                            document.getElementById('new-item-preview').src = data.image_url;
+                            document.getElementById('new-item-preview').style.display = 'block';
+                            document.getElementById('no-preview').style.display = 'none';
+                        } else {
+                            document.getElementById('edit-item-image').value = data.image_url;
+                            document.getElementById('edit-item-preview').src = data.image_url;
+                        }
+                    } else {
+                        alert('Upload failed: ' + data.message);
+                    }
+                });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.upload-tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            if (tab === 'upload') {
+                document.querySelector('.upload-tabs .tab-btn:first-child').classList.add('active');
+                document.getElementById('upload-tab').classList.add('active');
+            } else {
+                document.querySelector('.upload-tabs .tab-btn:last-child').classList.add('active');
+                document.getElementById('url-tab').classList.add('active');
+            }
+        }
+
+        function switchEditTab(tab) {
+            const tabs = document.querySelectorAll('#edit-modal .upload-tabs .tab-btn');
+            tabs.forEach(btn => btn.classList.remove('active'));
+
+            if (tab === 'upload') {
+                tabs[0].classList.add('active');
+                document.getElementById('edit-upload-tab').classList.add('active');
+                document.getElementById('edit-url-tab').classList.remove('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('edit-url-tab').classList.add('active');
+                document.getElementById('edit-upload-tab').classList.remove('active');
+            }
+        }
+
+        function loadMenuItems() {
+            fetch('/api/menu')
+                .then(res => res.json())
+                .then(items => {
+                    allMenuItems = items;
+                    renderMenuItems(items);
+                });
+        }
+
+        function renderMenuItems(items) {
+            const grid = document.getElementById('menu-items-grid');
+            document.getElementById('item-count').textContent = `${items.length} items`;
+
+            grid.innerHTML = items.map(item => `
+                <div class="menu-card">
+                    <div class="menu-card-image">
+                        <img src="${item.image_url || 'https://via.placeholder.com/300x200?text=No+Image'}" 
+                             alt="${item.name}"
+                             onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+                        <span class="category-badge">${item.category || 'Main Course'}</span>
+                    </div>
+                    <div class="menu-card-content">
+                        <h3>${item.name}</h3>
+                        <p class="price">₹${item.price.toFixed(2)}</p>
+                        <button class="btn btn-primary btn-sm" onclick="editMenuItem(${item.id})">✏️ Edit</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterByCategory() {
+            const category = document.getElementById('category-filter').value;
+            if (category) {
+                const filtered = allMenuItems.filter(item => item.category === category);
+                renderMenuItems(filtered);
+            } else {
+                renderMenuItems(allMenuItems);
+            }
+        }
+
+        function addNewMenuItem() {
+            const name = document.getElementById('new-item-name').value.trim();
+            const price = document.getElementById('new-item-price').value;
+            const category = document.getElementById('new-item-category').value;
+            const imageUrl = document.getElementById('new-item-image').value.trim();
+
+            if (!name || !price) {
+                alert('Please enter item name and price');
+                return;
+            }
+
+            fetch('/api/menu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, price: parseFloat(price), image_url: imageUrl, category })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert('Item added successfully!');
+                        // Reset form
+                        document.getElementById('new-item-name').value = '';
+                        document.getElementById('new-item-price').value = '';
+                        document.getElementById('new-item-image').value = '';
+                        document.getElementById('new-item-preview').style.display = 'none';
+                        document.getElementById('no-preview').style.display = 'block';
+                        loadMenuItems();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                });
+        }
+
+        function editMenuItem(itemId) {
+            fetch(`/api/menu/${itemId}`)
+                .then(res => res.json())
+                .then(item => {
+                    document.getElementById('edit-item-id').value = item.id;
+                    document.getElementById('edit-item-name').value = item.name;
+                    document.getElementById('edit-item-price').value = item.price;
+                    document.getElementById('edit-item-category').value = item.category || 'Main Course';
+                    document.getElementById('edit-item-image').value = item.image_url || '';
+                    document.getElementById('edit-item-preview').src = item.image_url || 'https://via.placeholder.com/300x200?text=No+Image';
+                    document.getElementById('edit-modal').style.display = 'block';
+                });
+        }
+
+        function previewEditImage() {
+            const url = document.getElementById('edit-item-image').value;
+            document.getElementById('edit-item-preview').src = url || 'https://via.placeholder.com/300x200?text=No+Image';
+        }
+
+        function saveMenuItem() {
+            const id = document.getElementById('edit-item-id').value;
+            const name = document.getElementById('edit-item-name').value.trim();
+            const price = document.getElementById('edit-item-price').value;
+            const category = document.getElementById('edit-item-category').value;
+            const imageUrl = document.getElementById('edit-item-image').value.trim();
+
+            if (!name || !price) {
+                alert('Please enter item name and price');
+                return;
+            }
+
+            fetch(`/api/menu/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, price: parseFloat(price), image_url: imageUrl, category })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert('Item updated successfully!');
+                        closeEditModal();
+                        loadMenuItems();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                });
+        }
+
+        function deleteMenuItem() {
+            const id = document.getElementById('edit-item-id').value;
+            const name = document.getElementById('edit-item-name').value;
+
+            if (confirm(`Are you sure you want to delete "${name}"?`)) {
+                fetch(`/api/menu/${id}`, { method: 'DELETE' })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            alert('Item deleted successfully!');
+                            closeEditModal();
+                            loadMenuItems();
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    });
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').style.display = 'none';
+        }
+
+        window.onclick = function (event) {
+            const modal = document.getElementById('edit-modal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>

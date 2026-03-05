@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div id="bill-header">
+                <h1>🍽️ Tasty Bites Restaurant</h1>
+                <p>123 Food Street, Flavor Town</p>
+                <p>Date: <span id="current-date"></span></p>
+            </div>
+            <nav>
+                <a href="/" class="active">Billing</a>
+                <a href="/reservations">Reservations</a>
+                <a href="{{ url_for('admin_login') }}">Admin Login</a>
+                <a href="{{ url_for('superadmin_login') }}">Super Admin</a>
+            </nav>
+        </header>
+
+        <div class="billing-section-new">
+            <!-- Left: Menu Items Grid -->
+            <div class="menu-section no-print">
+                <h3>🍛 Select Items</h3>
+                <div class="menu-controls">
+                    <input type="text" id="menu-search" class="form-control" placeholder="🔍 Search menu items..."
+                        oninput="filterMenu()">
+                    <select id="category-filter" class="form-control" onchange="filterMenu()">
+                        <option value="">All Categories</option>
+                        <option value="South Indian">South Indian</option>
+                        <option value="Biryani">Biryani</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Desserts">Desserts</option>
+                        <option value="Snacks">Snacks</option>
+                    </select>
+                </div>
+                <div class="menu-items-grid" id="menu-items-grid">
+                    <!-- Menu items will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Right: Bill Preview -->
+            <div class="bill-preview">
+                <h3>📝 Current Bill</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th class="no-print">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bill-items-body">
+                        <!-- Items will be added here -->
+                    </tbody>
+                </table>
+
+                <div class="total-section">
+                    Total: ₹<span id="grand-total">0.00</span>
+                </div>
+
+                <div class="actions no-print">
+                    <button class="btn btn-danger" onclick="clearBill()">Clear Bill</button>
+                    <button class="btn btn-success" onclick="saveAndPrint()">💾 Save & Print Bill</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quantity Modal -->
+    <div id="quantity-modal" class="modal">
+        <div class="modal-content quantity-modal-content">
+            <span class="close" onclick="closeQuantityModal()">&times;</span>
+            <div class="quantity-modal-body">
+                <img id="modal-item-image" src="" alt="Item Image" class="modal-item-image">
+                <h3 id="modal-item-name"></h3>
+                <p class="modal-item-price">₹<span id="modal-item-price"></span></p>
+                <div class="quantity-controls">
+                    <button class="qty-btn" onclick="changeModalQty(-1)">−</button>
+                    <input type="number" id="modal-quantity" value="1" min="1" class="qty-input">
+                    <button class="qty-btn" onclick="changeModalQty(1)">+</button>
+                </div>
+                <p class="modal-subtotal">Subtotal: ₹<span id="modal-subtotal">0.00</span></p>
+                <button class="btn btn-success btn-lg" onclick="confirmAddItem()">Add to Bill</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+
+</html>

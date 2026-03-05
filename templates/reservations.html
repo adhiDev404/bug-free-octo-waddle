@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book a Table - Tasty Bites</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .booking-form {
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .table-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            font-size: 1.1em;
+            transition: all 0.2s;
+        }
+
+        .table-btn.available {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .table-btn.available:hover {
+            filter: brightness(1.1);
+        }
+
+        .table-btn.reserved {
+            background-color: #f1c40f;
+            color: black;
+            cursor: not-allowed;
+        }
+
+        .table-btn.selected {
+            background-color: #3498db;
+            color: white;
+            border: 2px solid #2980b9;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div id="bill-header">
+                <h1>🍽️ Tasty Bites Restaurant</h1>
+                <p>123 Food Street, Flavor Town</p>
+                <p>Book a Table</p>
+            </div>
+            <nav>
+                <a href="/">Billing</a>
+                <a href="/reservations" class="active">Reservations</a>
+                <a href="{{ url_for('admin_login') }}">Admin Login</a>
+                <a href="{{ url_for('superadmin_login') }}">Super Admin</a>
+            </nav>
+        </header>
+
+        <div class="billing-section-new">
+            <!-- Left: Menu Items Grid & Booking Form -->
+            <div class="menu-section no-print">
+                <div class="booking-form">
+                    <h3>📅 Reservation Details</h3>
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" id="res-name" required placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" id="res-phone" required placeholder="Enter phone number">
+                    </div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1">
+                            <label>Date</label>
+                            <input type="date" id="res-date" required onchange="fetchTableStatus()">
+                        </div>
+                        <div style="flex:1">
+                            <label>Time</label>
+                            <input type="time" id="res-time" required onchange="fetchTableStatus()">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Table</label>
+                        <input type="hidden" id="res-table" required>
+                        <div class="table-grid" id="table-grid">
+                            <!-- Table buttons will be generated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <h3>🍛 Select Pre-order Items (Optional)</h3>
+                <div class="menu-controls">
+                    <input type="text" id="menu-search" class="form-control" placeholder="🔍 Search menu items..."
+                        oninput="filterMenu()">
+                    <select id="category-filter" class="form-control" onchange="filterMenu()">
+                        <option value="">All Categories</option>
+                        <option value="South Indian">South Indian</option>
+                        <option value="Biryani">Biryani</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Desserts">Desserts</option>
+                        <option value="Snacks">Snacks</option>
+                    </select>
+                </div>
+                <div class="menu-items-grid" id="menu-items-grid">
+                    <!-- Menu items will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Right: Pre-order Preview -->
+            <div class="bill-preview">
+                <h3>📝 Pre-order Summary</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th class="no-print">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bill-items-body">
+                        <!-- Items will be added here -->
+                    </tbody>
+                </table>
+
+                <div class="total-section">
+                    Total: ₹<span id="grand-total">0.00</span>
+                </div>
+
+                <div class="actions no-print">
+                    <button class="btn btn-success" onclick="bookReservation()"
+                        style="width:100%; font-size:1.1em; padding:15px;">✅ Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quantity Modal (reusing structure) -->
+    <div id="quantity-modal" class="modal">
+        <div class="modal-content quantity-modal-content">
+            <span class="close" onclick="closeQuantityModal()">&times;</span>
+            <div class="quantity-modal-body">
+                <img id="modal-item-image" src="" alt="Item Image" class="modal-item-image">
+                <h3 id="modal-item-name"></h3>
+                <p class="modal-item-price">₹<span id="modal-item-price"></span></p>
+                <div class="quantity-controls">
+                    <button class="qty-btn" onclick="changeModalQty(-1)">−</button>
+                    <input type="number" id="modal-quantity" value="1" min="1" class="qty-input">
+                    <button class="qty-btn" onclick="changeModalQty(1)">+</button>
+                </div>
+                <p class="modal-subtotal">Subtotal: ₹<span id="modal-subtotal">0.00</span></p>
+                <button class="btn btn-success btn-lg" onclick="confirmAddItem()">Add to Order</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        const TOTAL_TABLES = 10;
+        let selectedTable = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMenuForBilling();
+
+            // Set min date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('res-date').setAttribute('min', today);
+
+            // Generate initial table grid
+            generateTableGrid([]);
+        });
+
+        function generateTableGrid(reservedTables) {
+            const grid = document.getElementById('table-grid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= TOTAL_TABLES; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'table-btn';
+                btn.textContent = `T${i}`;
+
+                if (reservedTables.includes(i)) {
+                    btn.classList.add('reserved');
+                    btn.title = "This table is already reserved for the selected time.";
+                } else {
+                    btn.classList.add('available');
+                    if (selectedTable === i) {
+                        btn.classList.add('selected');
+                    }
+                    btn.onclick = () => selectTable(i);
+                }
+
+                grid.appendChild(btn);
+            }
+        }
+
+        function selectTable(tableNumber) {
+            selectedTable = tableNumber;
+            document.getElementById('res-table').value = tableNumber;
+
+            // Update UI
+            document.querySelectorAll('.table-btn').forEach(btn => {
+                if (btn.classList.contains('available')) {
+                    btn.classList.remove('selected');
+                }
+            });
+
+            const btn = document.querySelectorAll('.table-btn')[tableNumber - 1];
+            if (btn && !btn.classList.contains('reserved')) {
+                btn.classList.add('selected');
+            }
+        }
+
+        function fetchTableStatus() {
+            const date = document.getElementById('res-date').value;
+            const time = document.getElementById('res-time').value;
+
+            if (!date || !time) return; // Wait until both are selected
+
+            fetch(`/api/tables/status?date=${date}&time=${time}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        // If selected table is now reserved, clear selection
+                        if (selectedTable && data.reserved_tables.includes(selectedTable)) {
+                            selectedTable = null;
+                            document.getElementById('res-table').value = '';
+                        }
+                        generateTableGrid(data.reserved_tables);
+                    }
+                })
+                .catch(err => console.error("Error fetching table status", err));
+        }
+
+        // Intercept rendering inside the shared script
+        const originalRenderBill = window.renderBill;
+        window.renderBill = function () {
+            const tbody = document.getElementById('bill-items-body');
+            tbody.innerHTML = '';
+            let grandTotal = 0;
+
+            billItems.forEach((item, index) => {
+                grandTotal += item.amount;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>₹${item.price.toFixed(2)}</td>
+                    <td class="qty-cell">
+                        <button class="qty-btn-small no-print" onclick="updateBillQty(${index}, -1)">−</button>
+                        <span>${item.quantity}</span>
+                        <button class="qty-btn-small no-print" onclick="updateBillQty(${index}, 1)">+</button>
+                    </td>
+                    <td>₹${item.amount.toFixed(2)}</td>
+                    <td class="no-print">
+                        <button class="btn btn-danger" onclick="removeItem(${index})">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('grand-total').innerText = grandTotal.toFixed(2);
+        };
+
+        function bookReservation() {
+            const name = document.getElementById('res-name').value.trim();
+            const phone = document.getElementById('res-phone').value.trim();
+            const date = document.getElementById('res-date').value;
+            const time = document.getElementById('res-time').value;
+            const table = document.getElementById('res-table').value;
+
+            if (!name) { alert("Please enter your name."); return; }
+            if (!phone) { alert("Please enter your phone number."); return; }
+            if (!/^\d{7,15}$/.test(phone)) { alert("Please enter a valid phone number (7-15 digits)."); return; }
+            if (!date) { alert("Please select a booking date."); return; }
+            if (!time) { alert("Please select a booking time."); return; }
+            if (!table) { alert("Please select a table from the grid below."); return; }
+
+            const totalAmount = parseFloat(document.getElementById('grand-total').innerText);
+
+            const reqData = {
+                customer_name: name,
+                customer_phone: phone,
+                booking_date: date,
+                booking_time: time,
+                table_number: parseInt(table),
+                total_amount: totalAmount,
+                items: billItems
+            };
+
+            fetch('/api/reservations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reqData)
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert("Reservation successful!");
+                        window.location.reload();
+                    } else {
+                        alert("Error: " + data.message);
+                    }
+                })
+                .catch(err => alert("Failed to book reservation"));
+        }
+    </script>
+</body>
+
+</html>
